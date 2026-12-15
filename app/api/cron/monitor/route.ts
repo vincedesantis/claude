@@ -4,6 +4,7 @@ import { listWatchlist } from "@/lib/watchlist";
 import { monitorCompany } from "@/lib/monitor";
 import { sendFailureAlert } from "@/lib/alert";
 import { isWeekend } from "@/lib/market";
+import { errorMessage } from "@/lib/errors";
 
 // Accepts either the PRD's documented `x-cron-secret` header (for manual/API
 // testing) or Vercel's own `Authorization: Bearer $CRON_SECRET` header, which
@@ -15,10 +16,6 @@ function isAuthorized(request: NextRequest): boolean {
   if (request.headers.get("x-cron-secret") === secret) return true;
   if (request.headers.get("authorization") === `Bearer ${secret}`) return true;
   return false;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 async function handleMonitor(request: NextRequest) {
@@ -38,7 +35,17 @@ async function handleMonitor(request: NextRequest) {
     const failures: { user_email: string; ticker: string; message: string }[] = [];
 
     for (const user of users) {
-      const companies = await listWatchlist(user.id);
+      // Wrapped per-user — a failure listing one account's watchlist (a bad
+      // Supabase response, a network blip) shouldn't abort monitoring for
+      // every other account too, same as a single ticker's failure doesn't.
+      let companies: Awaited<ReturnType<typeof listWatchlist>>;
+      try {
+        companies = await listWatchlist(user.id);
+      } catch (error) {
+        console.error(`failed to list watchlist for ${user.email}`, error);
+        failures.push({ user_email: user.email, ticker: "(all)", message: errorMessage(error) });
+        continue;
+      }
       tickersChecked += companies.length;
 
       for (const company of companies) {

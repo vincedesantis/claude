@@ -3,6 +3,7 @@ import { fetchCompanyNews, fetchQuote, fetchCompanyProfile } from "./finnhub";
 import { classifyNewsItems } from "./classify";
 import { summarizeEvents } from "./summarize";
 import { checkFiftyTwoWeek, recordCloseAndCheckMovingAverage } from "./technicals";
+import { errorMessage } from "./errors";
 
 const PRICE_TRIGGER_THRESHOLD_PCT = 3; // daily close vs. previous close, not intraday.
 
@@ -34,10 +35,6 @@ function formatDate(date: Date): string {
 
 function yahooFinanceUrl(ticker: string): string {
   return `https://finance.yahoo.com/quote/${encodeURIComponent(ticker)}`;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 // Pure so Test Cases 1-2 (Section 10 of PRD.md) can assert against the real

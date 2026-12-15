@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { listAllUsers } from "@/lib/user";
 import { sendDigest } from "@/lib/digest";
 import { sendFailureAlert } from "@/lib/alert";
+import { errorMessage } from "@/lib/errors";
 
 // Same dual-header auth as /api/cron/monitor — see that route for why.
 function isAuthorized(request: NextRequest): boolean {
@@ -11,10 +12,6 @@ function isAuthorized(request: NextRequest): boolean {
   if (request.headers.get("x-cron-secret") === secret) return true;
   if (request.headers.get("authorization") === `Bearer ${secret}`) return true;
   return false;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 async function handleDigest(request: NextRequest) {
